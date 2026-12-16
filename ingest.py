@@ -19,7 +19,7 @@ def fetch_weather(city):
     params = {
         "latitude": city["latitude"],
         "longitude": city["longitude"],
-        "hourly": "temperature_2m",
+        "hourly": "temperature_2m,precipitation,et0_fao_evapotranspiration,wind_speed_10m",
     }
     
     response = requests.get(URL, params=params, timeout=10)
@@ -34,6 +34,8 @@ for city in cities:
         continue
     times = data["hourly"]["time"]
     temperatures = data["hourly"]["temperature_2m"]
+    evapos = data["hourly"]["et0_fao_evapotranspiration"]
+    precips = data["hourly"]["precipitation"]
     
-    for time, temperature in zip(times, temperatures):
-        print(f"{city["name"]}, {time}, {temperature}")
+    for time, temperature, evapo, precip  in zip(times, temperatures, evapos, precips):
+        print(f"{city["name"]}, {time}, {temperature}, {evapo}, {precip}")
