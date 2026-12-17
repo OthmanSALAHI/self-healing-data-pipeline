@@ -1,0 +1,1 @@
+select * from {{ ref('stg_weather') }} where rain_mm < 0

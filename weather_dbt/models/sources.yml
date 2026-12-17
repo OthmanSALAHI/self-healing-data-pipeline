@@ -1,0 +1,5 @@
+sources:
+  - name: raw
+    schema: public
+    tables:
+      - name: raw_weather
