@@ -3,3 +3,6 @@ CLAUDE.md
 
 # venv
 /.venv/
+
+# env
+.env
