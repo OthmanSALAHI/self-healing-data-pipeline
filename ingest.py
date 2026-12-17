@@ -63,18 +63,26 @@ for city in cities:
 with psycopg.connect(host=DB_HOST, port=DB_PORT, dbname=DB_NAME, user=DB_USER, password=DB_PASSWORD) as conn:
     conn.execute(f"""CREATE TABLE IF NOT EXISTS {TABLE} (
         city TEXT NOT NULL,
-        time TIMESTAMPTZ,
+        time TIMESTAMPTZ NOT NULL,
         temperature_2m DOUBLE PRECISION,
         precipitation DOUBLE PRECISION,
         et0_fao_evapotranspiration DOUBLE PRECISION,
         wind_speed_10m DOUBLE PRECISION,
-        loaded_at TIMESTAMPTZ DEFAULT now()
+        loaded_at TIMESTAMPTZ DEFAULT now(),
+        UNIQUE (city, time)
         
     )""")
     
     with conn.cursor() as cur:
         cur.executemany(
-            f"INSERT INTO {TABLE} (city, time, temperature_2m, precipitation, et0_fao_evapotranspiration, wind_speed_10m) VALUES (%s, %s, %s, %s, %s, %s)",
+            f"""INSERT INTO {TABLE} 
+            (city, time, temperature_2m, precipitation, et0_fao_evapotranspiration, wind_speed_10m) 
+            VALUES (%s, %s, %s, %s, %s, %s) ON CONFLICT (city, time) DO UPDATE SET
+            temperature_2m = EXCLUDED.temperature_2m,
+            precipitation = EXCLUDED.precipitation,
+            et0_fao_evapotranspiration = EXCLUDED.et0_fao_evapotranspiration,
+            wind_speed_10m = EXCLUDED.wind_speed_10m,
+            loaded_at = now()""",
             rows,
         )
     
