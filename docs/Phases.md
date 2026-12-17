@@ -9,3 +9,6 @@ docker run --name weather-db -e POSTGRES_PASSWORD=devpass -e POSTGRES_DB=weather
 ```
 python ingest.py
 ```
+- in ingest.py there is the part where i get the data from the API, then create a table `raw_weather` that has 7 columns, 'city, time, temperature, precs, et0, wind_speed, loaded_at', and load the data on it in postgres
+
+-fixing some bugs because i am a little bad developer because of AI :)
