@@ -1,0 +1,15 @@
+models:
+  - name: stg_weather
+    columns:
+      - name: temperature_c
+        data_tests:
+          - not_null
+      - name: rain_mm
+        data_tests:
+          - not_null
+      - name: et0_mm
+        data_tests:
+          - not_null
+      - name: wind_kmh
+        data_tests:
+          - not_null
