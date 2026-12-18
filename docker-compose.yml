@@ -1,0 +1,14 @@
+services:
+  airflow:
+    build: .
+    command: standalone
+    ports:
+      - "127.0.0.1:8080:8080"
+    env_file: .env
+    environment:
+      DB_HOST: host.docker.internal
+      DBT_PROFILES_DIR: /opt/project/airflow
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - .:/opt/project
