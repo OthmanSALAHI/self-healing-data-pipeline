@@ -34,6 +34,7 @@ def fetch_weather(city):
         "latitude": city["latitude"],
         "longitude": city["longitude"],
         "hourly": "temperature_2m,precipitation,et0_fao_evapotranspiration,wind_speed_10m",
+        "past_days": 7,
     }
     
     response = requests.get(URL, params=params, timeout=10)
@@ -88,7 +89,7 @@ with psycopg.connect(host=DB_HOST, port=DB_PORT, dbname=DB_NAME, user=DB_USER, p
     
         count = conn.execute(f"SELECT DISTINCT city FROM {TABLE};").fetchall()
         if count:
-            print(count)
+            print("the data is ingested successfully !")
         else:
             print("database is empty !")
 if failed_cities:

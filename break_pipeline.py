@@ -34,8 +34,7 @@ FAILURES = {
 
 
 def docker(*command):
-    subprocess.run(["docker", "exec", "weather-db", *command], check=True, capture_output=True, text=True)
-
+    return subprocess.run(["docker", "exec", "weather-db", *command], check=True, capture_output=True, text=True).stdout
 
 def reset():
     docker("dropdb", "-U", "postgres", "--force", "--if-exists", TEST_DB)
@@ -56,18 +55,20 @@ def run_dbt():
 
 
 wrong = []
-for name, (sql, node, status) in FAILURES.items():
+
+if __name__ == "__main__":
+    for name, (sql, node, status) in FAILURES.items():
+        reset()
+        docker("psql", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", TEST_DB, "-c", sql)
+        problems = run_dbt()
+
+        found = {n: s for n, (s, _) in problems.items()}
+        expected = {node: status} if node else {}
+        ok = found == expected
+        print(f"{'OK   ' if ok else 'WRONG'} {name}: {problems or 'no problem found'}")
+        if not ok:
+            wrong.append(name)
+
     reset()
-    docker("psql", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", TEST_DB, "-c", sql)
-    problems = run_dbt()
-
-    found = {n: s for n, (s, _) in problems.items()}
-    expected = {node: status} if node else {}
-    ok = found == expected
-    print(f"{'OK   ' if ok else 'WRONG'} {name}: {problems or 'no problem found'}")
-    if not ok:
-        wrong.append(name)
-
-reset()
-if wrong:
-    raise SystemExit(f"Not detected as expected: {wrong}")
+    if wrong:
+        raise SystemExit(f"Not detected as expected: {wrong}")
