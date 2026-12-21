@@ -9,3 +9,4 @@ CLAUDE.md
 
 # logs
 /logs/
+__pycache__/
