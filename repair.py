@@ -31,3 +31,21 @@ def rename_back():
     old, new = unknown.pop(), missing.pop()
     psql(f'ALTER TABLE raw_weather RENAME COLUMN "{old}" TO "{new}"')
     return f"renamed {old} to {new}"
+
+def fix_types():
+    wrong = [c for c, t in current_columns().items() if c in MEASURES and t != "double precision"]
+    if not wrong:
+        return None
+
+    psql("DROP VIEW IF EXISTS analytics.stg_weather CASCADE")
+    for column in wrong:
+        psql(f"ALTER TABLE raw_weather ALTER COLUMN {column} TYPE double precision USING {column}::double precision")
+    return f"changed {wrong} back to numbers"
+
+def fetch_again():
+    # DB_NAME sends ingest.py to the copy instead of the real database
+    subprocess.run(
+        [sys.executable, "ingest.py"], cwd=ROOT, env={**os.environ, "DB_NAME": TEST_DB},
+        check=True, capture_output=True,
+    )
+    return "fetched the data again from the API"
