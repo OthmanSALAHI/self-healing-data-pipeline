@@ -49,3 +49,51 @@ def fetch_again():
         check=True, capture_output=True,
     )
     return "fetched the data again from the API"
+
+def apply_rule(problems):
+    """Apply one rule and return what was done, or None if no rule fits."""
+    messages = " ".join(message for _, message in problems.values())
+    if "operator does not exist: text" in messages:
+        return fix_types()
+    if 'column "' in messages and "does not exist" in messages:
+        return rename_back()
+    if all(status == "fail" for status, _ in problems.values()):
+        return fetch_again()
+    return None
+
+def repair():
+    """Repair the copy. Return (is it healthy?, list of actions)."""
+    actions = []
+    for _ in range(MAX_ATTEMPTS):
+        problems = run_dbt()
+        if not problems:
+            return True, actions
+        action = apply_rule(problems)
+        if action is None:
+            return False, actions + ["no rule for this problem"]
+        actions.append(action)
+    return not run_dbt(), actions
+
+
+if __name__ == "__main__":
+    not_repaired = []
+    for name, (sql, _, _) in FAILURES.items():
+        reset()
+        psql("CREATE TABLE original AS SELECT * FROM raw_weather")
+        psql(sql)
+        healthy, actions = repair()
+        print(f"{'REPAIRED' if healthy else 'FAILED  '} {name}: {actions or 'nothing to do'}")
+        if healthy:
+            # green tests don't prove the values are right, so compare with the original
+            different = psql("""
+                SELECT count(*) FROM original o LEFT JOIN raw_weather r USING (city, time)
+                WHERE (o.temperature_2m, o.precipitation, o.et0_fao_evapotranspiration, o.wind_speed_10m)
+                IS DISTINCT FROM
+                (r.temperature_2m, r.precipitation, r.et0_fao_evapotranspiration, r.wind_speed_10m)
+            """)
+            print(f"         rows different from the original: {different}")
+        else:
+            not_repaired.append(name)
+    reset()
+    if not_repaired:
+        raise SystemExit(f"Not repaired: {not_repaired}")
